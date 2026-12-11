@@ -104,6 +104,7 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(18
 .ctx h4{margin:0 0 6px;font-size:13px;color:var(--acc)}
 .ctx p{margin:0 0 8px}
 textarea{width:100%;min-height:120px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--wall);font-size:16px;resize:vertical}
+.help{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:8px;border:1px dashed var(--acc)}.help span{flex:1 1 220px;font-size:15px}a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .timer{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:99px;background:var(--soft)}
 .timer output{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;min-width:62px}
@@ -223,6 +224,7 @@ const S=[
  w:[["to denounce","/dɪˈnaʊns/","to criticise publicly"],["to pay tribute to","/peɪ ˈtrɪbjuːt/","to show respect and admiration"],["to challenge","/ˈtʃælɪndʒ/","to question an idea"],["a counter-narrative","/ˈkaʊntə ˌnærətɪv/","a version of history that contradicts the official one"],["to raise awareness","/reɪz əˈweənəs/","to make people know about a problem"],["thought-provoking","/ˈθɔːt prəˌvəʊkɪŋ/","that makes you think deeply"]]}
 ];
 
+const BOT="https://protea.forge.apps.education.fr/chat/?classe=0cyZQtbi6nCqACFBmCGv3g";
 const KEY="decode-paintings-v1";
 let st={tab:"monkman",p:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p)st=s}catch(e){}
@@ -260,6 +262,7 @@ function render(){
       <div class="cols"><div class="box frames"><h4>Write like this (B2)</h4>${x.f.map(f=>`<p>${f}</p>`).join("")}</div><div class="box"><h4>Word bank</h4><div class="wb">${wordsHtml(x.w)}</div></div></div>
       ${i===7?`<div class="recap"><h4>Your analysis so far: reuse and combine your best sentences</h4>${S.slice(0,7).map((y,j)=>`<div class="rc"><b>${j+1}. ${y.t}</b><p>${s.notes[j]&&s.notes[j].trim()?esc(s.notes[j]):"<i>Nothing written for this step.</i>"}</p></div>`).join("")}</div>`:""}
       <textarea data-n="${i}" placeholder="Our sentences: write full B2 sentences that analyse, not just describe.">${esc(s.notes[i]||"")}</textarea>
+      ${cur?`<div class="help"><span>Not sure about your sentences? Improve them with the chatbot <b>before</b> calling your teacher.</span><button class="btn" type="button" id="cpy">📋 Copy our sentences</button><a class="btn main" href="${BOT}" target="_blank" rel="noopener">🤖 Help: open the chatbot</a></div>`:""}
       ${cur?`<div class="toolbar"><div class="timer" id="tm"><output id="clock">${fmt(left)}</output><button class="btn" type="button" id="tgo">Start</button><button class="btn" type="button" id="trs" aria-label="Reset timer">↺</button></div>
       <form class="unlock" id="uf"><input id="code" autocomplete="off" placeholder="Teacher code" aria-label="Teacher code"><button class="btn main" type="submit">Validate step</button></form><p class="msg" id="msg">Ready? Call your teacher to check your sentences.</p></div>`:""}
     </div></details>`}).join("");
@@ -275,6 +278,10 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)re
 $("steps").addEventListener("click",e=>{
   const sm=e.target.closest(".tile.locked>summary");if(sm){e.preventDefault();return}
   if(e.target.id==="tgo"){if(running){stopTimer();e.target.textContent="Resume"}else{running=true;e.target.textContent="Pause";tick=setInterval(()=>{left--;drawClock();if(left<=0)stopTimer()},1000)}}
+  if(e.target.id==="cpy"){const ta=e.target.closest(".body").querySelector("textarea");const v=ta.value.trim();
+    if(!v){e.target.textContent="Write something first";return}
+    const done=()=>{e.target.textContent="✓ Copied: paste it in the chatbot";setTimeout(()=>e.target.textContent="📋 Copy our sentences",2500)};
+    try{navigator.clipboard.writeText(v).then(done,()=>{ta.select();document.execCommand("copy");done()})}catch(err){ta.select();document.execCommand("copy");done()}}
   if(e.target.id==="trs"){stopTimer();const s=ps(st.tab);left=S[Math.min(s.done,7)].min*60;$("tm").classList.remove("over");$("tgo").textContent="Start";drawClock()}
 });
 $("steps").addEventListener("input",e=>{if(e.target.matches("textarea")){ps(st.tab).notes[e.target.dataset.n]=e.target.value;save()}});
